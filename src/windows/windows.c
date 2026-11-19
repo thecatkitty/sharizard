@@ -100,8 +100,6 @@ static HWND             _wnd = NULL;
 static HWND             _active_dlg = NULL;
 
 static HFONT _font = NULL;
-static HFONT _prev_font = NULL;
-static bool  _allocated_font = false;
 static LONG  _avg_width = 1, _prev_avg_width = 1;
 
 static int _value;
@@ -722,40 +720,6 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
                 cl_width + border_width, cl_height + border_height,
                 SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
 
-            // Update dialog font
-            if (windows_is_less_than_2000() && (NULL == _font))
-            {
-                NONCLIENTMETRICSA nc_metrics = {sizeof(NONCLIENTMETRICSA)};
-                if (SystemParametersInfoA(SPI_GETNONCLIENTMETRICS,
-                                          sizeof(nc_metrics), &nc_metrics, 0))
-                {
-                    _prev_font = (HFONT)SendMessageA(dlg, WM_GETFONT, 0, 0);
-                    _font = CreateFontIndirectA(&nc_metrics.lfMessageFont);
-                    if (NULL != _font)
-                    {
-                        HDC dc;
-
-                        _allocated_font = true;
-                        SendMessageW(dlg, WM_SETFONT, (WPARAM)_font, FALSE);
-
-                        if (NULL != (dc = GetDC(dlg)))
-                        {
-                            TEXTMETRICA txt_metrics = {0};
-
-                            SelectObject(dc, _prev_font);
-                            GetTextMetricsA(dc, &txt_metrics);
-                            _prev_avg_width = txt_metrics.tmAveCharWidth;
-
-                            SelectObject(dc, _font);
-                            GetTextMetricsA(dc, &txt_metrics);
-                            _avg_width = txt_metrics.tmAveCharWidth;
-
-                            ReleaseDC(dlg, dc);
-                        }
-                    }
-                }
-            }
-
             // Apply padding
             MapDialogRect(dlg, &padding);
             padding.left = padding.left * _avg_width / _prev_avg_width;
@@ -1171,11 +1135,6 @@ shiz_exit(void)
         _bang = NULL;
     }
 
-    if (_allocated_font)
-    {
-        DeleteObject(_font);
-        _allocated_font = false;
-    }
     _font = NULL;
 
     return true;
