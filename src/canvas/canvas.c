@@ -62,9 +62,8 @@ shiz_handle(void)
 
     if (STATE_VERIFY == _state)
     {
-        int status = page->proc(SHIZM_NEXT, textbox ? textbox->buffer : NULL,
-                                page->data);
-        if ((0 == status) || (-ENOSYS == status))
+        int status = shizc_invoke_next(page, textbox ? textbox->buffer : NULL);
+        if (0 == status)
         {
             _state = STATE_NONE;
             return textbox ? textbox->length : 1;
@@ -102,7 +101,7 @@ shiz_handle(void)
     if (_notify)
     {
         _notify = false;
-        page->proc(SHIZM_NOTIFY, (void *)(intptr_t)_cookie, page->data);
+        shizc_invoke_notify(page, (void *)(intptr_t)_cookie);
         return SHIZ_INCOMPLETE;
     }
 
@@ -166,7 +165,7 @@ shiz_set_page(int id)
 int
 shiz_check_page(const shiz_page *page, void *param)
 {
-    return page->proc(SHIZM_CHECK, param, page->data);
+    return shizc_invoke_check(page, param);
 }
 
 bool
