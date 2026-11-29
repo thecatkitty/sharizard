@@ -797,7 +797,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
         if (IDT_ENTERED == wparam)
         {
             KillTimer(dlg, IDT_ENTERED);
-            _pages[_id].proc(SHIZM_ENTERED, NULL, _pages[_id].data);
+            shizc_invoke_entered(_pages + _id, NULL);
         }
 
         return 0;
@@ -810,7 +810,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
             return 0;
         }
 
-        _pages[id].proc(SHIZM_NOTIFY, (void *)lparam, _pages[id].data);
+        shizc_invoke_notify(_pages + id, (void *)lparam);
         return 0;
     }
 
@@ -825,8 +825,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
             GetClassNameW(ctl, ctl_cn, lengthof(ctl_cn));
             if (0 == wcsicmp(ctl_cn, L"STATIC"))
             {
-                _pages[_id].proc(SHIZM_NOTIFY, (void *)(intptr_t)ctl_id,
-                                 _pages[_id].data);
+                shizc_invoke_notify(_pages + _id, (void *)(intptr_t)ctl_id);
             }
         }
 
@@ -840,7 +839,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
         {
         case PSN_SETACTIVE: {
             _active_dlg = dlg;
-            _pages[id].proc(SHIZM_INIT, NULL, _pages[id].data);
+            shizc_invoke_init(_pages + id, NULL);
             _check_input(dlg, id);
             _update_controls(dlg, _pages + id);
             SetTimer(dlg, IDT_ENTERED, USER_TIMER_MINIMUM, NULL);
@@ -882,8 +881,8 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
                 free(text);
             }
 
-            status = _pages[id].proc(
-                SHIZM_NEXT, textbox ? textbox->buffer : NULL, _pages[id].data);
+            status = shizc_invoke_next(_pages + id,
+                                       textbox ? textbox->buffer : NULL);
             if (0 < status)
             {
                 WCHAR message[MAX_PATH] = L"";
@@ -928,7 +927,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
                 return TRUE;
             }
 
-            if ((0 > status) && (-ENOSYS != status))
+            if (0 > status)
             {
                 SetWindowLongPtrW(dlg, DWLP_MSGRESULT, -1);
                 return TRUE;
@@ -957,8 +956,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
             int ctl_id = GetDlgCtrlID(notif->hwndFrom);
             if (0x100 <= ctl_id)
             {
-                _pages[id].proc(SHIZM_NOTIFY, (void *)(intptr_t)ctl_id,
-                                _pages[id].data);
+                shizc_invoke_notify(_pages + id, (void *)(intptr_t)ctl_id);
             }
             break;
         }
@@ -1222,7 +1220,7 @@ shiz_handle(void)
 int
 shiz_check_page(const shiz_page *page, void *param)
 {
-    int status = page->proc(SHIZM_CHECK, param, page->data);
+    int status = shizc_invoke_check(page, param);
     _set_buttons(_active_dlg, _id, 0 >= status);
     return status;
 }
