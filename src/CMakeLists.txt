@@ -1,4 +1,4 @@
-target_sources(sharizard PRIVATE common.c)
+target_sources(sharizard PRIVATE find.c invoke.c)
 if(WIN32)
     add_subdirectory(windows)
 else()

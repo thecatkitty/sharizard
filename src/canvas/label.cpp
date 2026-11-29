@@ -3,6 +3,7 @@
 #include <sharizard/drawing.h>
 #include <sharizard/host.h>
 
+#include "../common.h"
 #include "widgets.hpp"
 
 using namespace shiz::canvas;
@@ -16,9 +17,8 @@ label::click(int x, int y)
     }
 
     auto &page = *get_page();
-    page.proc(SHIZM_NOTIFY,
-              reinterpret_cast<void *>(0x100 + (&field_ - page.fields)),
-              page.data);
+    shizc_invoke_notify(
+        &page, reinterpret_cast<void *>(0x100 + (&field_ - page.fields)));
     return 0;
 }
 
