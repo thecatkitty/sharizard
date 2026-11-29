@@ -98,9 +98,6 @@ shiz_set_page(int id);
 extern int
 shiz_handle(void);
 
-extern int
-shiz_check_page(const shiz_page *page, void *param);
-
 extern bool
 shiz_refresh_field(shiz_page *page, int id);
 
