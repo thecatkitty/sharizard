@@ -16,6 +16,8 @@
 
 #define TEXT_WIDTH (SHIZ_CANVAS_COLUMNS - 2)
 
+SHIZ_EXTERNC_BEGIN
+
 void
 shiz_canvas_load_string(shiz_field *field, char *buff, size_t length);
 
@@ -39,5 +41,7 @@ shiz_canvas_animate(bool valid);
 
 void
 shiz_canvas_set_error(char *message);
+
+SHIZ_EXTERNC_END
 
 #endif // CANVAS_CANVAS_H

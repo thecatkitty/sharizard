@@ -8,11 +8,8 @@
 #include <sharizard/host.h>
 #include <sharizard/input.h>
 
-extern "C"
-{
 #include "../common.h"
 #include "canvas.h"
-}
 
 #include "widgets.hpp"
 

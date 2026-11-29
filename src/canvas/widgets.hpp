@@ -5,10 +5,7 @@
 
 #include <sharizard/base.h>
 
-extern "C"
-{
 #include "canvas.h"
-}
 
 namespace shiz
 {

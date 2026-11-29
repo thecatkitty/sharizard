@@ -81,6 +81,8 @@ typedef struct
     uintptr_t   owner;      //!< Backend-specific owner handle.
 } shiz_wizard;
 
+SHIZ_EXTERNC_BEGIN
+
 extern bool
 shiz_enter(const shiz_wizard *wizard);
 
@@ -104,5 +106,7 @@ shiz_refresh_field(shiz_page *page, int id);
 
 extern bool
 shiz_request_notify(int cookie);
+
+SHIZ_EXTERNC_END
 
 #endif // SHARIZARD_H
