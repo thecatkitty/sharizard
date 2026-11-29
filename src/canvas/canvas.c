@@ -162,12 +162,6 @@ shiz_set_page(int id)
     return true;
 }
 
-int
-shiz_check_page(const shiz_page *page, void *param)
-{
-    return shizc_invoke_check(page, param);
-}
-
 bool
 shiz_request_notify(int cookie)
 {
