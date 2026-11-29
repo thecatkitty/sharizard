@@ -1,0 +1,5 @@
+#include <winnt.rh>
+
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+
+1 24 "demo.exe.manifest"

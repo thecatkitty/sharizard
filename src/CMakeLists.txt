@@ -4,3 +4,7 @@ if(WIN32)
 else()
     add_subdirectory(canvas)
 endif()
+
+if ("${CMAKE_PROJECT_NAME}" STREQUAL "${PROJECT_NAME}")
+    add_subdirectory(demo)
+endif()
