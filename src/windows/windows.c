@@ -244,46 +244,50 @@ _get_separator_height(HWND dlg, HFONT font)
     return line_rect.bottom;
 }
 
-static bool
-_check_input(HWND dlg, int page_id)
+static char *
+_get_dlg_item_text(HWND dlg, int id)
 {
-    HWND   edit_box;
+    HWND   item;
     size_t length;
-    LPWSTR text;
+    LPWSTR wtext;
     LPSTR  atext;
-    int    status;
 
-    if (-ENOSYS == shiz_check_page(_pages + page_id, NULL))
+    item = GetDlgItem(dlg, id);
+    if (NULL == item)
     {
-        return true;
+        return NULL;
     }
 
-    edit_box = GetDlgItem(dlg, SHIZ_WINRES_IDC_EDITBOX);
-    if (NULL == edit_box)
+    length = GetWindowTextLengthW(item);
+    wtext = (LPWSTR)malloc((length + 1) * sizeof(WCHAR));
+    if (NULL == wtext)
     {
-        return true;
+        return NULL; // FIXME: Fail
     }
+    GetWindowTextW(item, wtext, length + 1);
 
-    length = GetWindowTextLengthW(edit_box);
-    text = (LPWSTR)malloc((length + 1) * sizeof(WCHAR));
-    if (NULL == text)
-    {
-        return true;
-    }
-    GetWindowTextW(edit_box, text, length + 1);
-
-    length = WideCharToMultiByte(CP_UTF8, 0, text, -1, NULL, 0, NULL, NULL);
+    length = WideCharToMultiByte(CP_UTF8, 0, wtext, -1, NULL, 0, NULL, NULL);
     atext = (LPSTR)malloc(length);
     if (NULL == atext)
     {
-        free(text);
-        return true;
+        free(wtext);
+        return NULL; // FIXME: Fail
     }
-    WideCharToMultiByte(CP_UTF8, 0, text, -1, atext, length, NULL, NULL);
-    free(text);
+    WideCharToMultiByte(CP_UTF8, 0, wtext, -1, atext, length, NULL, NULL);
+    free(wtext);
 
-    status = shiz_check_page(_pages + page_id, atext);
-    free(atext);
+    return atext;
+}
+
+static bool
+_check_input(HWND dlg, int page_id)
+{
+    LPSTR text;
+    int   status;
+
+    text = _get_dlg_item_text(dlg, SHIZ_WINRES_IDC_EDITBOX);
+    status = shizc_invoke_check(_pages + page_id, text);
+    free(text);
     return 0 == status;
 }
 
@@ -788,7 +792,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
         _active_dlg = dlg;
         _set_text(dlg, page->title, false);
         _create_controls(dlg, page);
-        shiz_check_page(page, NULL);
+        _set_buttons(_active_dlg, _id, 0 >= shizc_invoke_check(page, NULL));
 
         return TRUE;
     }
@@ -840,7 +844,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
         case PSN_SETACTIVE: {
             _active_dlg = dlg;
             shizc_invoke_init(_pages + id, NULL);
-            _check_input(dlg, id);
+            _set_buttons(dlg, id, _check_input(dlg, id));
             _update_controls(dlg, _pages + id);
             SetTimer(dlg, IDT_ENTERED, USER_TIMER_MINIMUM, NULL);
             return 0;
@@ -1215,12 +1219,4 @@ shiz_handle(void)
     _value = 0;
     _wnd = NULL;
     return value;
-}
-
-int
-shiz_check_page(const shiz_page *page, void *param)
-{
-    int status = shizc_invoke_check(page, param);
-    _set_buttons(_active_dlg, _id, 0 >= status);
-    return status;
 }

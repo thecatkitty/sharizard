@@ -264,7 +264,7 @@ shiz_canvas_key(uint16_t scancode)
             return SHIZ_OK;
         }
 
-        if (0 >= shiz_check_page(_page, textbox->buffer))
+        if (0 >= shizc_invoke_check(_page, textbox->buffer))
         {
             return SHIZ_OK;
         }

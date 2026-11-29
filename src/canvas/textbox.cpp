@@ -6,6 +6,7 @@
 #include <sharizard/host.h>
 #include <sharizard/input.h>
 
+#include "../common.h"
 #include "widgets.hpp"
 
 using namespace shiz::canvas;
@@ -68,7 +69,7 @@ textbox::draw()
     auto pos = get_absolute_position();
     auto field = get_field(pos.x, pos.y, size_);
     shizd_draw_rectangle(nullptr, field.first.x, field.first.y, &field.second,
-                         (0 < shiz_check_page(&page, textbox.buffer))
+                         (0 < shizc_invoke_check(&page, textbox.buffer))
                              ? SHIZ_COLOR_GRAY
                              : SHIZ_COLOR_BLACK);
     shizd_fill_rectangle(nullptr, field.first.x, field.first.y, &field.second,
