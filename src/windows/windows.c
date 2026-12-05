@@ -539,28 +539,24 @@ _create_controls(HWND dlg, shiz_page *page)
                     WS_TABSTOP | WS_VISIBLE | WS_CHILD |
                     ((SHIZFF_CHECKED & field->flags) ? BS_DEFCOMMANDLINK
                                                      : BS_COMMANDLINK);
-                HWND ctl = CreateWindowW(L"BUTTON", L"", style, cx, cy,
-                                         rect.right - rect.left, 128, dlg,
-                                         (HMENU)(UINT_PTR)CPX_CTLID(i),
-                                         GetModuleHandleW(NULL), NULL);
-                SIZE ideal_size = {rect.right - rect.left};
+                HWND  ctl = CreateWindowW(L"BUTTON", L"", style, cx, cy,
+                                          rect.right - rect.left, 128, dlg,
+                                          (HMENU)(UINT_PTR)CPX_CTLID(i),
+                                          GetModuleHandleW(NULL), NULL);
+                SIZE  ideal_size = {rect.right - rect.left};
+                WCHAR buff[MAX_PATH];
 
-                if (0 == (SHIZFF_DYNAMIC & field->flags))
+                if (0 == LoadStringW(NULL, field->data + 0x200, buff,
+                                     lengthof(buff)))
                 {
-                    WCHAR buff[MAX_PATH];
-
-                    if (0 == LoadStringW(NULL, field->data + 0x200, buff,
-                                         lengthof(buff)))
-                    {
-                        _set_text(ctl, field->data, false);
-                    }
-                    else
-                    {
-                        SetWindowTextW(ctl, buff);
-                        LoadStringW(NULL, field->data + 0x300, buff,
-                                    lengthof(buff));
-                        SendMessageW(ctl, BCM_SETNOTE, 0, (LPARAM)buff);
-                    }
+                    _set_text(ctl, field->data, false);
+                }
+                else
+                {
+                    SetWindowTextW(ctl, buff);
+                    LoadStringW(NULL, field->data + 0x300, buff,
+                                lengthof(buff));
+                    SendMessageW(ctl, BCM_SETNOTE, 0, (LPARAM)buff);
                 }
 
                 if (SendMessageW(ctl, BCM_GETIDEALSIZE, 0, (LPARAM)&ideal_size))
