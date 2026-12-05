@@ -23,6 +23,10 @@ target_include_directories(sharizard PUBLIC
 
 if(NOT MSVC)
     target_compile_options(sharizard PRIVATE -Wall -Werror)
+
+    if (APPLE)
+        target_compile_options(sharizard PRIVATE -Wno-deprecated-declarations)
+    endif()
 endif()
 
 if(NOT WIN32)
