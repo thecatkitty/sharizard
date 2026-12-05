@@ -34,15 +34,7 @@ label::draw()
                          SHIZ_COLOR_WHITE);
 
     char buffer[SHIZ_CANVAS_COLUMNS * 4];
-    if (SHIZFF_DYNAMIC & field_.flags)
-    {
-        std::strncpy(buffer, reinterpret_cast<const char *>(field_.data),
-                     sizeof(buffer));
-    }
-    else
-    {
-        shizh_load_string(nullptr, field_.data, buffer, sizeof(buffer));
-    }
+    shiz_canvas_load_string(&field_, buffer, sizeof(buffer));
 
     if (SHIZFF_FOOTER & field_.flags)
     {
