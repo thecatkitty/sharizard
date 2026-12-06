@@ -21,7 +21,7 @@ jobs:
             prepare-script: .github/prepare-dos.sh
             fetch-script: .github/fetch-dos.sh i8088
             flags: -DCMAKE_TOOLCHAIN_FILE=ext/nicetia16-i8088/cmake/DOS-GCC-IA16.cmake
-            host: ubuntu-latest
+            host: ubuntu-24.04
 
           - name: Linux (GCC)
             target: linux-gcc
