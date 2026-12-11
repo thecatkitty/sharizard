@@ -65,8 +65,14 @@ shiz_handle(void)
         int status = shizc_invoke_next(page, textbox ? textbox->buffer : NULL);
         if (0 == status)
         {
-            _state = STATE_NONE;
-            return textbox ? textbox->length : 1;
+            shiz_set_page(_id + 1);
+            if (-1 == _id)
+            {
+                _state = STATE_NONE;
+                return SHIZ_OK;
+            }
+
+            return SHIZ_INCOMPLETE;
         }
 
         if (-EINTR == status)
