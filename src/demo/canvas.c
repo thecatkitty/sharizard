@@ -1,4 +1,7 @@
 #include <ctype.h>
+#if defined(__ia16__)
+#include <dos.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <termios.h>
@@ -26,7 +29,10 @@ bool
 demo_init(void)
 {
 #if defined(__ia16__)
-    start_msec_ = 0;
+    struct dostime_t time;
+    _dos_gettime(&time);
+    start_msec_ = ((time.hour * 60 + time.minute) * 60L + time.second) * 1000L +
+                  time.hsecond * 10L;
 #else
     struct timespec time;
     clock_gettime(CLOCK_MONOTONIC, &time);
@@ -272,7 +278,18 @@ shizi_get_mouse(_In_opt_ void *ctx, _Out_ int *x, _Out_ int *y)
 shiz_ms
 shizh_get_clock(_In_opt_ void *ctx)
 {
-#if !defined(__ia16__)
+#if defined(__ia16__)
+    struct dostime_t time;
+    _dos_gettime(&time);
+
+    shiz_ms time_msec =
+        ((time.hour * 60 + time.minute) * 60L + time.second) * 1000L +
+        time.hsecond * 10L;
+    if (time_msec < start_msec_)
+    {
+        time_msec += 24L * 60L * 60L * 1000L;
+    }
+#else
     struct timespec time;
     clock_gettime(CLOCK_MONOTONIC, &time);
 
