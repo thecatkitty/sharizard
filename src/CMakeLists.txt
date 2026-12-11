@@ -1,6 +1,10 @@
-target_sources(sharizard PRIVATE common.c)
+target_sources(sharizard PRIVATE find.c invoke.c)
 if(WIN32)
     add_subdirectory(windows)
 else()
     add_subdirectory(canvas)
+endif()
+
+if ("${CMAKE_PROJECT_NAME}" STREQUAL "${PROJECT_NAME}")
+    add_subdirectory(demo)
 endif()

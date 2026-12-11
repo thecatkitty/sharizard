@@ -8,11 +8,8 @@
 #include <sharizard/host.h>
 #include <sharizard/input.h>
 
-extern "C"
-{
 #include "../common.h"
 #include "canvas.h"
-}
 
 #include "widgets.hpp"
 
@@ -189,7 +186,7 @@ void
 shiz_canvas_enter_page(shiz_page *pages, int id)
 {
     _page = pages + id;
-    _page->proc(SHIZM_INIT, NULL, _page->data);
+    shizc_invoke_init(_page, NULL);
 
     char buffer[SHIZ_CANVAS_COLUMNS * 2];
     auto lock = shizd_lock_surface(nullptr);
@@ -211,7 +208,7 @@ shiz_canvas_enter_page(shiz_page *pages, int id)
     _next.draw();
     _cancel.draw();
 
-    _page->proc(SHIZM_ENTERED, NULL, _page->data);
+    shizc_invoke_entered(_page, NULL);
     shizd_unlock_surface(nullptr, lock);
 }
 
@@ -267,7 +264,7 @@ shiz_canvas_key(uint16_t scancode)
             return SHIZ_OK;
         }
 
-        if (0 >= shiz_check_page(_page, textbox->buffer))
+        if (0 >= shizc_invoke_check(_page, textbox->buffer))
         {
             return SHIZ_OK;
         }

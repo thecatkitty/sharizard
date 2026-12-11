@@ -244,46 +244,50 @@ _get_separator_height(HWND dlg, HFONT font)
     return line_rect.bottom;
 }
 
-static bool
-_check_input(HWND dlg, int page_id)
+static char *
+_get_dlg_item_text(HWND dlg, int id)
 {
-    HWND   edit_box;
+    HWND   item;
     size_t length;
-    LPWSTR text;
+    LPWSTR wtext;
     LPSTR  atext;
-    int    status;
 
-    if (-ENOSYS == shiz_check_page(_pages + page_id, NULL))
+    item = GetDlgItem(dlg, id);
+    if (NULL == item)
     {
-        return true;
+        return NULL;
     }
 
-    edit_box = GetDlgItem(dlg, SHIZ_WINRES_IDC_EDITBOX);
-    if (NULL == edit_box)
+    length = GetWindowTextLengthW(item);
+    wtext = (LPWSTR)malloc((length + 1) * sizeof(WCHAR));
+    if (NULL == wtext)
     {
-        return true;
+        return NULL; // FIXME: Fail
     }
+    GetWindowTextW(item, wtext, length + 1);
 
-    length = GetWindowTextLengthW(edit_box);
-    text = (LPWSTR)malloc((length + 1) * sizeof(WCHAR));
-    if (NULL == text)
-    {
-        return true;
-    }
-    GetWindowTextW(edit_box, text, length + 1);
-
-    length = WideCharToMultiByte(CP_UTF8, 0, text, -1, NULL, 0, NULL, NULL);
+    length = WideCharToMultiByte(CP_UTF8, 0, wtext, -1, NULL, 0, NULL, NULL);
     atext = (LPSTR)malloc(length);
     if (NULL == atext)
     {
-        free(text);
-        return true;
+        free(wtext);
+        return NULL; // FIXME: Fail
     }
-    WideCharToMultiByte(CP_UTF8, 0, text, -1, atext, length, NULL, NULL);
-    free(text);
+    WideCharToMultiByte(CP_UTF8, 0, wtext, -1, atext, length, NULL, NULL);
+    free(wtext);
 
-    status = shiz_check_page(_pages + page_id, atext);
-    free(atext);
+    return atext;
+}
+
+static bool
+_check_input(HWND dlg, int page_id)
+{
+    LPSTR text;
+    int   status;
+
+    text = _get_dlg_item_text(dlg, SHIZ_WINRES_IDC_EDITBOX);
+    status = shizc_invoke_check(_pages + page_id, text);
+    free(text);
     return 0 == status;
 }
 
@@ -535,28 +539,24 @@ _create_controls(HWND dlg, shiz_page *page)
                     WS_TABSTOP | WS_VISIBLE | WS_CHILD |
                     ((SHIZFF_CHECKED & field->flags) ? BS_DEFCOMMANDLINK
                                                      : BS_COMMANDLINK);
-                HWND ctl = CreateWindowW(L"BUTTON", L"", style, cx, cy,
-                                         rect.right - rect.left, 128, dlg,
-                                         (HMENU)(UINT_PTR)CPX_CTLID(i),
-                                         GetModuleHandleW(NULL), NULL);
-                SIZE ideal_size = {rect.right - rect.left};
+                HWND  ctl = CreateWindowW(L"BUTTON", L"", style, cx, cy,
+                                          rect.right - rect.left, 128, dlg,
+                                          (HMENU)(UINT_PTR)CPX_CTLID(i),
+                                          GetModuleHandleW(NULL), NULL);
+                SIZE  ideal_size = {rect.right - rect.left};
+                WCHAR buff[MAX_PATH];
 
-                if (0 == (SHIZFF_DYNAMIC & field->flags))
+                if (0 == LoadStringW(NULL, field->data + 0x200, buff,
+                                     lengthof(buff)))
                 {
-                    WCHAR buff[MAX_PATH];
-
-                    if (0 == LoadStringW(NULL, field->data + 0x200, buff,
-                                         lengthof(buff)))
-                    {
-                        _set_text(ctl, field->data, false);
-                    }
-                    else
-                    {
-                        SetWindowTextW(ctl, buff);
-                        LoadStringW(NULL, field->data + 0x300, buff,
-                                    lengthof(buff));
-                        SendMessageW(ctl, BCM_SETNOTE, 0, (LPARAM)buff);
-                    }
+                    _set_text(ctl, field->data, false);
+                }
+                else
+                {
+                    SetWindowTextW(ctl, buff);
+                    LoadStringW(NULL, field->data + 0x300, buff,
+                                lengthof(buff));
+                    SendMessageW(ctl, BCM_SETNOTE, 0, (LPARAM)buff);
                 }
 
                 if (SendMessageW(ctl, BCM_GETIDEALSIZE, 0, (LPARAM)&ideal_size))
@@ -788,7 +788,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
         _active_dlg = dlg;
         _set_text(dlg, page->title, false);
         _create_controls(dlg, page);
-        shiz_check_page(page, NULL);
+        _set_buttons(_active_dlg, _id, 0 >= shizc_invoke_check(page, NULL));
 
         return TRUE;
     }
@@ -797,7 +797,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
         if (IDT_ENTERED == wparam)
         {
             KillTimer(dlg, IDT_ENTERED);
-            _pages[_id].proc(SHIZM_ENTERED, NULL, _pages[_id].data);
+            shizc_invoke_entered(_pages + _id, NULL);
         }
 
         return 0;
@@ -810,7 +810,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
             return 0;
         }
 
-        _pages[id].proc(SHIZM_NOTIFY, (void *)lparam, _pages[id].data);
+        shizc_invoke_notify(_pages + id, (void *)lparam);
         return 0;
     }
 
@@ -825,8 +825,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
             GetClassNameW(ctl, ctl_cn, lengthof(ctl_cn));
             if (0 == wcsicmp(ctl_cn, L"STATIC"))
             {
-                _pages[_id].proc(SHIZM_NOTIFY, (void *)(intptr_t)ctl_id,
-                                 _pages[_id].data);
+                shizc_invoke_notify(_pages + _id, (void *)(intptr_t)ctl_id);
             }
         }
 
@@ -840,8 +839,8 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
         {
         case PSN_SETACTIVE: {
             _active_dlg = dlg;
-            _pages[id].proc(SHIZM_INIT, NULL, _pages[id].data);
-            _check_input(dlg, id);
+            shizc_invoke_init(_pages + id, NULL);
+            _set_buttons(dlg, id, _check_input(dlg, id));
             _update_controls(dlg, _pages + id);
             SetTimer(dlg, IDT_ENTERED, USER_TIMER_MINIMUM, NULL);
             return 0;
@@ -882,8 +881,8 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
                 free(text);
             }
 
-            status = _pages[id].proc(
-                SHIZM_NEXT, textbox ? textbox->buffer : NULL, _pages[id].data);
+            status = shizc_invoke_next(_pages + id,
+                                       textbox ? textbox->buffer : NULL);
             if (0 < status)
             {
                 WCHAR message[MAX_PATH] = L"";
@@ -928,7 +927,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
                 return TRUE;
             }
 
-            if ((0 > status) && (-ENOSYS != status))
+            if (0 > status)
             {
                 SetWindowLongPtrW(dlg, DWLP_MSGRESULT, -1);
                 return TRUE;
@@ -957,8 +956,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
             int ctl_id = GetDlgCtrlID(notif->hwndFrom);
             if (0x100 <= ctl_id)
             {
-                _pages[id].proc(SHIZM_NOTIFY, (void *)(intptr_t)ctl_id,
-                                _pages[id].data);
+                shizc_invoke_notify(_pages + id, (void *)(intptr_t)ctl_id);
             }
             break;
         }
@@ -1217,12 +1215,4 @@ shiz_handle(void)
     _value = 0;
     _wnd = NULL;
     return value;
-}
-
-int
-shiz_check_page(const shiz_page *page, void *param)
-{
-    int status = page->proc(SHIZM_CHECK, param, page->data);
-    _set_buttons(_active_dlg, _id, 0 >= status);
-    return status;
 }
