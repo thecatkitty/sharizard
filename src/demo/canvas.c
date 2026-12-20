@@ -1,4 +1,8 @@
 #include <ctype.h>
+#if defined(__ia16__)
+#include <conio.h>
+#include <dos.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 #if !defined(__ia16__)
@@ -18,16 +22,21 @@
 #define COLS  80
 #define ROWS  25
 
-#if !defined(__ia16__)
 static shiz_ms start_msec_;
 
+#if !defined(__ia16__)
 static struct termios old_tio_;
 #endif
 
 bool
 demo_init(void)
 {
-#if !defined(__ia16__)
+#if defined(__ia16__)
+    struct dostime_t time;
+    _dos_gettime(&time);
+    start_msec_ = ((time.hour * 60 + time.minute) * 60L + time.second) * 1000L +
+                  time.hsecond * 10L;
+#else
     struct timespec time;
     clock_gettime(CLOCK_MONOTONIC, &time);
     start_msec_ = time.tv_sec * 1000 + time.tv_nsec / 1000000;
@@ -137,13 +146,25 @@ shizd_unlock_surface(_In_opt_ void *ctx, int lock)
 uint16_t
 shizi_get_key(_In_opt_ void *ctx)
 {
-#if !defined(__ia16__)
+#if defined(__ia16__)
+    if (!kbhit())
+    {
+        return 0;
+    }
+
+    int c = getch();
+    if (EOF == c)
+    {
+        return 0;
+    }
+#else
     char c;
 
     if (read(STDIN_FILENO, &c, 1) != 1)
     {
         return 0;
     }
+#endif
 
     if ('\x03' == c) /* Ctrl+C */
     {
@@ -165,6 +186,45 @@ shizi_get_key(_In_opt_ void *ctx)
         return c;
     }
 
+#if defined(__ia16__)
+    if (0 != c)
+    {
+        return c;
+    }
+
+    c = getch();
+    switch (c)
+    {
+    case 0x3b:
+        return SHIZK_F1;
+    case 0x3c:
+        return SHIZK_F2;
+    case 0x3d:
+        return SHIZK_F3;
+    case 0x3e:
+        return SHIZK_F4;
+    case 0x3f:
+        return SHIZK_F5;
+    case 0x40:
+        return SHIZK_F6;
+    case 0x41:
+        return SHIZK_F7;
+    case 0x42:
+        return SHIZK_F8;
+    case 0x49:
+        return SHIZK_PAGEUP;
+    case 0x4d:
+        return SHIZK_RIGHT;
+    case 0x4b:
+        return SHIZK_LEFT;
+    case 0x4a:
+        return SHIZK_KP_MINUS;
+    case 0x53:
+        return SHIZK_DELETE;
+    default:
+        return 0;
+    }
+#else
     if ('\x1b' != c)
     {
         return c;
@@ -282,15 +342,24 @@ shizi_get_mouse(_In_opt_ void *ctx, _Out_ int *x, _Out_ int *y)
 shiz_ms
 shizh_get_clock(_In_opt_ void *ctx)
 {
-#if !defined(__ia16__)
+#if defined(__ia16__)
+    struct dostime_t time;
+    _dos_gettime(&time);
+
+    shiz_ms time_msec =
+        ((time.hour * 60 + time.minute) * 60L + time.second) * 1000L +
+        time.hsecond * 10L;
+    if (time_msec < start_msec_)
+    {
+        time_msec += 24L * 60L * 60L * 1000L;
+    }
+#else
     struct timespec time;
     clock_gettime(CLOCK_MONOTONIC, &time);
 
     shiz_ms time_msec = time.tv_sec * 1000 + time.tv_nsec / 1000000;
-    return time_msec - start_msec_;
-#else
-    return 0;
 #endif
+    return time_msec - start_msec_;
 }
 
 shizerr
