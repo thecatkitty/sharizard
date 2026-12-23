@@ -682,9 +682,8 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
 
         _wnd = GetParent(dlg);
 
-        if (!windows_is_at_least_vista())
+        if (!windows_is_at_least_vista() && (NULL != _psh.hwndParent))
         {
-            HWND ps = GetParent(dlg);
             RECT wnd_rect, ps_rect, cl_rect;
             LONG window_width, window_height, border_width, border_height,
                 cl_width, cl_height;
@@ -694,11 +693,11 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
             window_width = wnd_rect.right - wnd_rect.left;
             window_height = wnd_rect.bottom - wnd_rect.top;
 
-            GetWindowRect(ps, &ps_rect);
+            GetWindowRect(_wnd, &ps_rect);
             border_height = ps_rect.bottom - ps_rect.top;
             border_width = ps_rect.right - ps_rect.left;
 
-            GetClientRect(ps, &cl_rect);
+            GetClientRect(_wnd, &cl_rect);
             border_height -= cl_rect.bottom - cl_rect.top;
             border_width -= cl_rect.right - cl_rect.left;
 
@@ -707,7 +706,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
 
             // Center the dialog relative to the parent window
             SetWindowPos(
-                ps, 0,
+                _wnd, 0,
                 wnd_rect.left + (window_width - cl_width - border_width) / 2,
                 wnd_rect.top + (window_height - cl_height - border_height) / 2,
                 cl_width + border_width, cl_height + border_height,
