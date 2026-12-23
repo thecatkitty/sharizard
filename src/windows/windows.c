@@ -1067,7 +1067,10 @@ shiz_enter(const shiz_wizard *wizard)
             _psps[i].dwFlags = PSP_USEHEADERTITLE | PSP_USETITLE;
             _psps[i].lParam = (LPARAM)i;
             _psps[i].pszHeaderTitle = L"Vacat";
-            _psps[i].pszTemplate = MAKEINTRESOURCEW(SHIZ_WINRES_IDD_VACAT);
+            _psps[i].pszTemplate =
+                windows_is_at_least_vista()
+                    ? MAKEINTRESOURCEW(SHIZ_WINRES_IDD_VACAT_AERO)
+                    : MAKEINTRESOURCEW(SHIZ_WINRES_IDD_VACAT_W97);
             _psps[i].pszTitle = _brand;
             _psps[i].pfnDlgProc = NULL;
             _hpsps[i] = CreatePropertySheetPageW((LPCPROPSHEETPAGEW)&_psps[i]);
@@ -1079,7 +1082,9 @@ shiz_enter(const shiz_wizard *wizard)
         _psps[i].dwFlags = PSP_USEHEADERTITLE | PSP_USETITLE;
         _psps[i].lParam = (LPARAM)i;
         _psps[i].pszHeaderTitle = MAKEINTRESOURCEW(wizard->pages[i].title);
-        _psps[i].pszTemplate = MAKEINTRESOURCEW(SHIZ_WINRES_IDD_TEMPLATE);
+        _psps[i].pszTemplate = windows_is_at_least_vista()
+                                   ? MAKEINTRESOURCEW(SHIZ_WINRES_IDD_PAGE_AERO)
+                                   : MAKEINTRESOURCEW(SHIZ_WINRES_IDD_PAGE_W97);
         _psps[i].pszTitle = _brand;
         _psps[i].pfnDlgProc = _dialog_proc;
         _hpsps[i] = CreatePropertySheetPageW((LPCPROPSHEETPAGEW)&_psps[i]);

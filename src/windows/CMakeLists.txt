@@ -10,4 +10,5 @@ target_sources(sharizard
     PRIVATE
         windows.c
     INTERFACE
-        prompt.rc)
+        aero.rc
+        w97.rc)
