@@ -60,9 +60,6 @@ typedef HRESULT(STDAPICALLTYPE *pf_shgetstockiconinfo)(UINT,
 #define LWS_RIGHT 0x20
 #endif
 
-#define WIZARD97_PADDING_LEFT 21
-#define WIZARD97_PADDING_TOP  0
-
 #define CPX_CTLID(i) (0x100 + (i))
 
 #define WM_SHIZ_NOTIFY (WM_USER + 1)
@@ -687,9 +684,7 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
 
         if (!windows_is_at_least_vista())
         {
-            HWND ps = GetParent(dlg), ctl;
-            RECT padding = {WIZARD97_PADDING_LEFT, 0, WIZARD97_PADDING_TOP, 0};
-
+            HWND ps = GetParent(dlg);
             RECT wnd_rect, ps_rect, cl_rect;
             LONG window_width, window_height, border_width, border_height,
                 cl_width, cl_height;
@@ -717,23 +712,6 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
                 wnd_rect.top + (window_height - cl_height - border_height) / 2,
                 cl_width + border_width, cl_height + border_height,
                 SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
-
-            // Apply padding
-            MapDialogRect(dlg, &padding);
-            ctl = GetWindow(dlg, GW_CHILD);
-            while (ctl)
-            {
-                RECT ctl_rect;
-                GetWindowRect(ctl, &ctl_rect);
-                MapWindowPoints(NULL, dlg, (LPPOINT)&ctl_rect, 2);
-
-                SetWindowPos(ctl, NULL, ctl_rect.left + padding.left,
-                             ctl_rect.top + padding.top,
-                             ctl_rect.right - ctl_rect.left,
-                             ctl_rect.bottom - ctl_rect.top, SWP_NOZORDER);
-
-                ctl = GetWindow(ctl, GW_HWNDNEXT);
-            }
         }
 
         if (NULL == _font)
