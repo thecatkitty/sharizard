@@ -60,9 +60,6 @@ typedef HRESULT(STDAPICALLTYPE *pf_shgetstockiconinfo)(UINT,
 #define LWS_RIGHT 0x20
 #endif
 
-#define WIZARD97_PADDING_LEFT 21
-#define WIZARD97_PADDING_TOP  0
-
 #define CPX_CTLID(i) (0x100 + (i))
 
 #define WM_SHIZ_NOTIFY (WM_USER + 1)
@@ -98,11 +95,7 @@ static HPROPSHEETPAGE  *_hpsps = NULL;
 static PROPSHEETHEADERW _psh = {sizeof(PROPSHEETHEADERW)};
 static HWND             _wnd = NULL;
 static HWND             _active_dlg = NULL;
-
-static HFONT _font = NULL;
-static HFONT _prev_font = NULL;
-static bool  _allocated_font = false;
-static LONG  _avg_width = 1, _prev_avg_width = 1;
+static HFONT            _font = NULL;
 
 static int _value;
 
@@ -689,11 +682,8 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
 
         _wnd = GetParent(dlg);
 
-        if (!windows_is_at_least_vista())
+        if (!windows_is_at_least_vista() && (NULL != _psh.hwndParent))
         {
-            HWND ps = GetParent(dlg), ctl;
-            RECT padding = {WIZARD97_PADDING_LEFT, 0, WIZARD97_PADDING_TOP, 0};
-
             RECT wnd_rect, ps_rect, cl_rect;
             LONG window_width, window_height, border_width, border_height,
                 cl_width, cl_height;
@@ -703,11 +693,11 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
             window_width = wnd_rect.right - wnd_rect.left;
             window_height = wnd_rect.bottom - wnd_rect.top;
 
-            GetWindowRect(ps, &ps_rect);
+            GetWindowRect(_wnd, &ps_rect);
             border_height = ps_rect.bottom - ps_rect.top;
             border_width = ps_rect.right - ps_rect.left;
 
-            GetClientRect(ps, &cl_rect);
+            GetClientRect(_wnd, &cl_rect);
             border_height -= cl_rect.bottom - cl_rect.top;
             border_width -= cl_rect.right - cl_rect.left;
 
@@ -716,71 +706,14 @@ _dialog_proc(HWND dlg, UINT message, WPARAM wparam, LPARAM lparam)
 
             // Center the dialog relative to the parent window
             SetWindowPos(
-                ps, 0,
+                _wnd, 0,
                 wnd_rect.left + (window_width - cl_width - border_width) / 2,
                 wnd_rect.top + (window_height - cl_height - border_height) / 2,
                 cl_width + border_width, cl_height + border_height,
                 SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
-
-            // Update dialog font
-            if (windows_is_less_than_2000() && (NULL == _font))
-            {
-                NONCLIENTMETRICSA nc_metrics = {sizeof(NONCLIENTMETRICSA)};
-                if (SystemParametersInfoA(SPI_GETNONCLIENTMETRICS,
-                                          sizeof(nc_metrics), &nc_metrics, 0))
-                {
-                    _prev_font = (HFONT)SendMessageA(dlg, WM_GETFONT, 0, 0);
-                    _font = CreateFontIndirectA(&nc_metrics.lfMessageFont);
-                    if (NULL != _font)
-                    {
-                        HDC dc;
-
-                        _allocated_font = true;
-                        SendMessageW(dlg, WM_SETFONT, (WPARAM)_font, FALSE);
-
-                        if (NULL != (dc = GetDC(dlg)))
-                        {
-                            TEXTMETRICA txt_metrics = {0};
-
-                            SelectObject(dc, _prev_font);
-                            GetTextMetricsA(dc, &txt_metrics);
-                            _prev_avg_width = txt_metrics.tmAveCharWidth;
-
-                            SelectObject(dc, _font);
-                            GetTextMetricsA(dc, &txt_metrics);
-                            _avg_width = txt_metrics.tmAveCharWidth;
-
-                            ReleaseDC(dlg, dc);
-                        }
-                    }
-                }
-            }
-
-            // Apply padding
-            MapDialogRect(dlg, &padding);
-            padding.left = padding.left * _avg_width / _prev_avg_width;
-            padding.top = padding.top * _avg_width / _prev_avg_width;
-            padding.right = padding.right * _avg_width / _prev_avg_width;
-            padding.bottom = padding.bottom * _avg_width / _prev_avg_width;
-
-            ctl = GetWindow(dlg, GW_CHILD);
-            while (ctl)
-            {
-                RECT ctl_rect;
-                GetWindowRect(ctl, &ctl_rect);
-                MapWindowPoints(NULL, dlg, (LPPOINT)&ctl_rect, 2);
-
-                SetWindowPos(ctl, NULL, ctl_rect.left + padding.left,
-                             ctl_rect.top + padding.top,
-                             (ctl_rect.right - ctl_rect.left) * _avg_width /
-                                 _prev_avg_width,
-                             ctl_rect.bottom - ctl_rect.top, SWP_NOZORDER);
-
-                ctl = GetWindow(ctl, GW_HWNDNEXT);
-            }
         }
 
-        if (windows_is_at_least_vista() || (NULL == _font))
+        if (NULL == _font)
         {
             _font = (HFONT)SendMessageA(dlg, WM_GETFONT, 0, 0);
         }
@@ -1111,7 +1044,10 @@ shiz_enter(const shiz_wizard *wizard)
             _psps[i].dwFlags = PSP_USEHEADERTITLE | PSP_USETITLE;
             _psps[i].lParam = (LPARAM)i;
             _psps[i].pszHeaderTitle = L"Vacat";
-            _psps[i].pszTemplate = MAKEINTRESOURCEW(SHIZ_WINRES_IDD_VACAT);
+            _psps[i].pszTemplate =
+                windows_is_at_least_vista()
+                    ? MAKEINTRESOURCEW(SHIZ_WINRES_IDD_VACAT_AERO)
+                    : MAKEINTRESOURCEW(SHIZ_WINRES_IDD_VACAT_W97);
             _psps[i].pszTitle = _brand;
             _psps[i].pfnDlgProc = NULL;
             _hpsps[i] = CreatePropertySheetPageW((LPCPROPSHEETPAGEW)&_psps[i]);
@@ -1123,7 +1059,9 @@ shiz_enter(const shiz_wizard *wizard)
         _psps[i].dwFlags = PSP_USEHEADERTITLE | PSP_USETITLE;
         _psps[i].lParam = (LPARAM)i;
         _psps[i].pszHeaderTitle = MAKEINTRESOURCEW(wizard->pages[i].title);
-        _psps[i].pszTemplate = MAKEINTRESOURCEW(SHIZ_WINRES_IDD_TEMPLATE);
+        _psps[i].pszTemplate = windows_is_at_least_vista()
+                                   ? MAKEINTRESOURCEW(SHIZ_WINRES_IDD_PAGE_AERO)
+                                   : MAKEINTRESOURCEW(SHIZ_WINRES_IDD_PAGE_W97);
         _psps[i].pszTitle = _brand;
         _psps[i].pfnDlgProc = _dialog_proc;
         _hpsps[i] = CreatePropertySheetPageW((LPCPROPSHEETPAGEW)&_psps[i]);
@@ -1169,11 +1107,6 @@ shiz_exit(void)
         _bang = NULL;
     }
 
-    if (_allocated_font)
-    {
-        DeleteObject(_font);
-        _allocated_font = false;
-    }
     _font = NULL;
 
     return true;
